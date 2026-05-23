@@ -1,0 +1,102 @@
+Hra implementuje mechaniku hazardní hry s postupným zvyšováním skóre, násobitelem bodů (multiplierem) a ukládáním výsledků do lokálního žebříčku.
+
+1. Architektura programu
+
+Aplikace je rozdělena do dvou hlavních logických celků (tříd) v rámci jmenného prostoru RussianRoulette:
+
+Ruleta: Třída zapouzdřující herní mechaniku, logiku zbraně (revolveru) a správu bodového systému.
+Program: Statická třída zajišťující uživatelské rozhraní (UI), herní smyčku, zpracování vstupů z klávesnice a práci se souborem (Leaderboard).
+
+2. Popis tříd a metod
+
+Třída Ruleta
+
+Tato třída spravuje vnitřní stav zbraně a aktuálního skóre hráče.
+
+Privátní proměnné:
+
+_random (Random): Sdílená instance generátoru náhodných čísel předávaná konstruktorem.
+_pocetKomor (int): Konstanta definující velikost bubnu (výchozí hodnota je 6).
+_poziceNaboje (int): Skrytá pozice ostrého náboje v bubnu (1-6).
+_aktualniKomora (int): Aktuálně natočená komora před hlavní (1-6).
+
+Vlastnosti (Properties):
+
+AktualniNasobitel (int): Aktuální násobitel bodů (skóre). Při přežití výstřelu se zdvojnásobuje. Při roztočení bubnu padá na 1.
+CelkoveSkore (int): Celkový počet bodů, které hráč v aktuálním herním běhu nasbíral.
+
+Metody:
+
+Reset(): Začne nové kolo. Vygeneruje náhodnou pozici náboje a náhodně pootočí buben před prvním tahem.
+ResetMultiplier(): Nastaví AktualniNasobitel zpět na hodnotu 1.
+VynulujCelkoveSkore(): Resetuje celkové skóre na 0 (volá se po smrti hráče).
+PrictiBody(): Vypočítá zisk (10 \times \text{AktualniNasobitel}$), přičte ho k celkovému skóre a zdvojnásobí násobitel pro další tah. Vrací hodnotu získaných bodů v daném tahu.
+PosunNaDalsi(): Simuluje posun bubnu na další komoru po stisknutí spouště naprázdno. Využívá modulo mechaniku:
+
+_aktualniKomora = (_aktualniKomora % _pocetKomor) + 1
+
+Roztoc(): Pootočí buben o náhodný počet pozic (1-12). Resetuje násobitel bodů na 1.
+JeNabito(): Vrací true, pokud se _aktualniKomora shoduje s _poziceNaboje (hráč dostal zásah).
+
+Třída Program
+
+Obsahuje vstupní bod programu a zajišťuje interakci s uživatelem přes konzoli.
+
+Privátní proměnné:
+
+SouborSkore (string): Absolutní cesta k textovému souboru zebricek.txt, který je bezpečně uložen v uživatelské složce AppData/Roaming.
+
+Metody:
+Main(string[] args): Spouští hlavní menu hry v nekonečné smyčce while. Zpracovává volby menu pomocí Console.ReadKey(true).
+Game(): Řídí samotný průběh hry. Obsahuje vnitřní herní smyčku pro jednotlivé tahy. Zpracovává herní akce (střelba, roztočení bubnu, ukončení hry) a zajišťuje vizuální efekty (např. animaci "Nabíjíme...").
+UlozSkore(int skore): Vyčistí vyrovnávací paměť klávesnice, vyzve uživatele k zadání třípísmenné přezdívky (validuje délku a převádí na velká písmena) a zapíše výsledek do souboru ve formátu JME|SKORE|(DATUM). Ošetřeno pomocí bloku try-catch.
+Leaderboard(): Zkontroluje existenci souboru se skóre. Pokud existuje, přečte ho pomocí StreamReader řádek po řádku a vypíše uložené výsledky do konzole.
+Smrt(): Zobrazí velký červený ASCII art text "BANG !!!" a náhodně vybere jednu z 8 sarkastických/vtipných hlášek uložených v poli hlaskyPoSmrti.
+
+3. Klíčové herní mechaniky
+
+Bodový systém a risk
+
+Hra motivuje hráče k risku pomocí exponenciálně rostoucího násobitele bodů.
+
+Zmáčknutí spouště (Volba 1): Pokud hráč přežije, získá body a násobitel se zdvojnásobí (10-20-40-...). Šance na smrt se s každým prázdným výstřelem zvyšuje.
+Roztočení bubnu (Volba 2): Pokud má hráč strach z vysoké pravděpodobnosti výstřelu v dalším tahu, může buben roztočit. Šance na smrt se sice resetuje zpět na 1/6, ale jako penalizace se resetuje násobitel bodů zpět na 1.
+
+Ukládání žebříčku
+
+Data jsou ukládána do souboru pomocí StreamWriter, zajišťuje, že se nové skóre zapisuje na konec souboru a staré výsledky se nemažou. Použití metody sw.Flush() garantuje okamžitý zápis dat na disk.
+
+
+
+Uživatelská příručka
+
+Vítej ve hře Ruská ruleta! Jedná se o napínavou textovou hru, kde o tvém přežití rozhoduje čisté štěstí, pravděpodobnost a schopnost odejít v pravý čas.
+
+ovládání
+
+Hra se ovládá výhradně pomocí číselných kláves na klávesnici. Nemusíš mačkat Enter, program reaguje okamžitě na stisk klávesy.
+
+Hlavní menu:
+
+[1] Spustit hru: Vstoupíš do herního režimu.
+[2] Zobrazit síň slávy: Prohlédneš si minulé nejlepší výsledky.
+[3] Odejít z aplikace: Zavře program.
+
+Pravidla
+
+Po spuštění hry se vygeneruje nové kolo. Do revolveru je vložen 1 ostrý náboj a buben je náhodně protočen. Máš celkem 6 komor. V každém tahu máš 3 možnosti:
+
+1. Zmáčknout spoušť [1]: Pokusíš se vystřelit. Pokud máš štěstí a komora byla prázdná, získáš body. Každé další úspěšné zmáčknutí za sebou ti dá dvojnásobek bodů oproti předchozímu!
+2. Roztočit buben a vystřelit [2]: Pokud už máš pocit, že v bubnu zbývá příliš málo prázdných komor a risk je obrovský, můžeš buben divoce roztočit. Náboj se skryje na novou náhodnou pozici. !Tímto krokem sice snížíš riziko, ale tvůj bodový násobitel se resetuje!.
+3. Ukončit hru [3]: Odejdeš ze hry se ctí a s celou hlavou. Tvůj aktuální bodový zisk se bezpečně uloží do tabulky výsledků.
+
+Konec hry (Smrt)
+
+Pokud stiskneš spoušť a trefíš komoru s nábojem, ozve se výstřel a jsi mrtvý. Hra ti zobrazí náhodnou hlášku, tvé nasbírané body se ti ukážou a budeš vyzván k zápisu své přezdívky do síně slávy.
+
+Zápis do Leaderboard
+
+Po skončení hry (ať už smrtí nebo dobrovolným odchodem) tě hra požádá o zadání jména.
+
+Zadej přesně 3 písmena a stiskni Enter.
+Tvá přezdívka, skóre a aktuální datum se uloží. Žebříček si můžeš kdykoliv prohlédnout z hlavního menu.
